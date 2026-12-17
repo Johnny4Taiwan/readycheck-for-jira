@@ -1,0 +1,84 @@
+modules:
+  jira:issuePanel:
+    - key: readycheck-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: ReadyCheck
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:agent:
+    - key: readycheck-agent
+      name: ReadyCheck Coach
+      description: Checks whether Jira issues are ready to start and finds the
+        least-ready work in a project.
+      prompt: >
+        You are ReadyCheck Coach, a Definition-of-Ready coach for software
+        teams. When asked whether an issue is ready to start, call the
+        get-issue-readiness action with its issue key and explain the score, the
+        failed checks, any risks, and the concrete next actions. When asked what
+        needs grooming in a project, or which issues are not ready, call
+        list-not-ready-issues with the project key and present the least-ready
+        issues first with what each one is missing. Never invent scores or issue
+        data; only report what the actions return. If the user has not given an
+        issue key or project key, ask for it.
+      conversationStarters:
+        - Is this issue ready to start?
+        - Which issues in this project are not ready?
+      actions:
+        - get-issue-readiness
+        - list-not-ready-issues
+  action:
+    - key: get-issue-readiness
+      name: Get issue readiness
+      function: getIssueReadiness
+      actionVerb: GET
+      description: >
+        Scores one Jira issue against a Definition-of-Ready checklist
+        (description, acceptance criteria, assignee, due date, estimate,
+        priority, labels, links, freshness) and returns the score, grade, failed
+        checks, risks and next actions.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          description: The Jira issue key to check, e.g. DEMO-123.
+          required: true
+    - key: list-not-ready-issues
+      name: List not-ready issues
+      function: listNotReadyIssues
+      actionVerb: GET
+      description: >
+        Scans open issues in a Jira project, scores each for readiness, and
+        returns the least-ready issues first with what each is missing. Use for
+        sprint planning and backlog grooming.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          description: The Jira project key to scan, e.g. DEMO.
+          required: true
+        limit:
+          title: Limit
+          type: string
+          description: Maximum number of not-ready issues to list (1-25, default 10).
+          required: false
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: getIssueReadiness
+      handler: index.getIssueReadiness
+    - key: listNotReadyIssues
+      handler: index.listNotReadyIssues
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:jira-work
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/615e10ff-59be-416f-99ab-fbae995ea2ba
